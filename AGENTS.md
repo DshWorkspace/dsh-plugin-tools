@@ -22,4 +22,10 @@ README 内要包含插件验证测试过的版本。
 
 DSH 插件项目需参考 [build.yaml](/home/lingsamuel/Projects/DSH_ChatGPT/.github/workflows/build.yml) 实现自动化构建与推送。
 
-关键点：每次 push 都触发自动化 nightly 构建；每次新增 tag 都自动发布 GitHub Release 和 npm 版本。
+每次 push 都触发自动化 nightly 构建，每次新增 tag 都自动发布 GitHub Release 和 npm 版本。
+
+## 发版验收
+
+- 常规发版按用户指定的版本提交、打标签并推送分支和标签。推送成功即结束，不等待或复核 GitHub Actions。
+- 首次发版（含首次验证 npm Trusted Publishing）或本次修改了构建工作流时，只核对 GitHub Actions 的标签、提交、作业结果和 GitHub Release 附件。
+- npm 发布以工作流的发布作业结果为准。无需等待 npm 索引同步、下载比对 npm 包或复核来源证明。发布失败或用户明确要求排查时，按需检查相关环节。
