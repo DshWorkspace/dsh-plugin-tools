@@ -40,9 +40,13 @@ README 内要包含插件验证测试过的版本。
 - 包装入口可在对应 DSH Web 在线时更新组合包内的同名组件，版本号可以不变。每次只传一个归档，可带 `--offline` 和 `--ignore-scripts`。独立插件和整包仍交给原生 dsh 处理。
 - 若入口不存在，独立插件和整包可用原生 dsh。更新内嵌组件时请先核对「本地插件重装」的「命令行组件更新」开关。更新失败或结果不明时先核对安装状态，不自动改用原生命令重装。`DSH_REINSTALL_ALLOW_CONFLICT` 用于新增重复来源，未经用户明确要求不得使用。
 
+## 插件打包
+
+使用本仓库的[打包工具](https://github.com/DshWorkspace/dsh-plugin-tools#readme)，将开发依赖锁定到具体提交。保留各插件自己的构建和校验步骤，普通包使用 `dsh-plugin-pack`。自定义打包流程复用 `writeBuildInfo`，确保每个变体携带同一轮的构建记录。
+
 ## 自动化构建
 
-DSH 插件项目需参考 [build.yaml](/home/lingsamuel/Projects/DSH_ChatGPT/.github/workflows/build.yml) 实现自动化构建与推送。
+DSH 插件项目需参考 [build.yml](https://github.com/DshWorkspace/dsh-for-codex/blob/master/.github/workflows/build.yml) 实现自动化构建与推送。
 
 每次 push 都触发自动化 nightly 构建，每次新增 tag 都自动发布 GitHub Release 和 npm 版本。
 
