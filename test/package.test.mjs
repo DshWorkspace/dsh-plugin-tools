@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
+import { hash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
+import { verifyArtifacts } from '../build-info.mjs'
 import { writeBuildInfo } from '../package.mjs'
 
 const runtime = resolve(import.meta.dirname, '../.runtime')
@@ -104,4 +106,38 @@ test('纯 Host 插件可以检查成品清单，拒绝后保留旧包', async t 
   await put('package.json', JSON.stringify(manifest))
   assert.throws(pack, /unexpected file/)
   assert.deepEqual(await readFile(file), first)
+})
+
+test('独立命令保留构建时的提交和改动，暂存与正式文件分别核对摘要', async t => {
+  const { dir, git, run, put } = await fixture(t)
+  const head = git('rev-parse', 'HEAD')
+  await mkdir(join(dir, '.runtime'))
+  const path = join(dir, '.runtime/dsh-build-info')
+  await symlink(resolve(import.meta.dirname, '../build-info.mjs'), path)
+  const cli = (...args) => run(process.execPath, path, ...args)
+  await put('host.js', 'changed')
+  cli('capture', '.runtime/start')
+  const start = JSON.parse(await readFile(join(dir, '.runtime/start/build-info.json')))
+  assert.equal(start.commit, head)
+  assert.equal(start.dirty, true)
+  git('commit', '-qam', 'after capture')
+  await put('.runtime/program.exe', 'tested')
+  cli('record', '.runtime/start', '.runtime', 'program.exe')
+  cli('verify', '.runtime', 'program.exe')
+  await mkdir(join(dir, 'artifacts/Portable'), { recursive: true })
+  await put('artifacts/Portable/App.exe', 'tested')
+  await put('artifacts/app.zip', 'compressed')
+  cli('record', '.runtime', 'artifacts', 'Portable\\App.exe', 'app.zip')
+  const read = () => verifyArtifacts(join(dir, 'artifacts'), ['Portable/App.exe', 'app.zip'])
+  const build = await read()
+  assert.deepEqual(build, { ...start, sha256: {
+    'Portable/App.exe': hash('sha256', 'tested'), 'app.zip': hash('sha256', 'compressed'),
+  } })
+  await put('.runtime/program.exe', 'replaced')
+  assert.throws(() => cli('verify', '.runtime', 'program.exe'), /SHA-256/)
+  assert.throws(() => cli('record', '.runtime', 'artifacts', 'missing'), /ENOENT/)
+  assert.deepEqual(await read(), build)
+  await put('artifacts/app.zip', 'changed')
+  await assert.rejects(read(), /app.zip.*SHA-256/)
+  await assert.rejects(verifyArtifacts(join(dir, 'artifacts'), ['unknown']), /缺少 SHA-256/)
 })

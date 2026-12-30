@@ -1,28 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { writeBuildInfo } from './build-info.mjs'
 
-/** 只读取项目自己的 Git。一次 status 同时取得分离 HEAD、暂存、未暂存和未跟踪状态。 */
-function revision(root) {
-  if (!existsSync(join(root, '.git'))) return { commit: null, dirty: null }
-  const output = execFileSync('git', [
-    '--no-optional-locks', 'status', '--porcelain=v2', '--branch', '--no-ahead-behind',
-    '--untracked-files=normal', '-z',
-  ], { cwd: root, encoding: 'utf8' })
-  const lines = output.split('\0')
-  const oid = lines.find(line => line.startsWith('# branch.oid '))?.slice(13)
-  return {
-    commit: oid === '(initial)' ? null : oid,
-    dirty: lines.some(line => line && !line.startsWith('# ')),
-  }
-}
-
-/** 在暂存目录中记录来源。自定义打包器用同一目录连续生成多个变体时只需调用一次。 */
-export async function writeBuildInfo(root, directory) {
-  const build = { ...revision(root), builtAt: new Date().toISOString() }
-  await writeFile(join(directory, 'build-info.json'), JSON.stringify(build, null, 2) + '\n')
-}
+export { writeBuildInfo }
 
 // 只处理本插件当前和历史名称的普通包，其他插件及变体不占历史名额。
 async function prune(directory, current, names) {

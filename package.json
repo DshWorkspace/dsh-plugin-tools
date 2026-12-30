@@ -4,8 +4,8 @@
   "private": true,
   "description": "DSH 插件开发与打包工具",
   "type": "module",
-  "exports": "./package.mjs",
-  "bin": { "dsh-plugin-pack": "./cli.mjs" },
+  "exports": { ".": "./package.mjs", "./build-info": "./build-info.mjs" },
+  "bin": { "dsh-plugin-pack": "./cli.mjs", "dsh-build-info": "./build-info.mjs" },
   "scripts": { "test": "node --test test/*.test.mjs" },
   "engines": { "node": ">=22" }
 }
